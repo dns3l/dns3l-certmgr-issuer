@@ -71,7 +71,7 @@ kind: Issuer
 metadata:
   name: dns3l-example
 spec:
-  url: https://dns3l.example.com
+  url: https://dns3l.example.com/api/v1
   caid: example-ca
 ```
 
