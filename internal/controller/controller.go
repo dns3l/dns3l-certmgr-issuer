@@ -21,7 +21,6 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -37,7 +36,7 @@ import (
 	"github.com/cert-manager/issuer-lib/controllers/signer"
 
 	dns3lissuerapi "github.com/dns3l/dns3l-certmgr-issuer/api/v1alpha1"
-	dns3lclient "github.com/dns3l/dns3l-go/client"
+	"github.com/dns3l/dns3l-certmgr-issuer/internal/clientutils"
 )
 
 // Issuer reconciles a DNS3LIssuer object
@@ -84,12 +83,10 @@ func (i Issuer) Check(ctx context.Context, issuer issuerapi.Issuer) error {
 		return err
 	}
 
-	dns3lURL, err := url.Parse(dns3lIssuer.URL)
+	dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, i.Client, issuer.GetNamespace())
 	if err != nil {
 		return err
 	}
-
-	dns3lClient := dns3lclient.NewUnauthenticated(dns3lURL, nil)
 
 	_, err = dns3lClient.GetCA(ctx, dns3lIssuer.CAID)
 	return err
@@ -103,12 +100,10 @@ func (i Issuer) FetchCertificate(ctx context.Context, cr signer.CertificateReque
 		return signer.PEMBundle{}, err
 	}
 
-	dns3lURL, err := url.Parse(dns3lIssuer.URL)
+	dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, i.Client, issuer.GetNamespace())
 	if err != nil {
 		return signer.PEMBundle{}, err
 	}
-
-	dns3lClient := dns3lclient.NewUnauthenticated(dns3lURL, nil)
 
 	crDetails, err := cr.GetCertificateDetails()
 	if err != nil {

@@ -25,7 +25,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
@@ -38,6 +37,7 @@ import (
 	"github.com/cert-manager/issuer-lib/controllers/signer"
 
 	dns3lissuerapi "github.com/dns3l/dns3l-certmgr-issuer/api/v1alpha1"
+	"github.com/dns3l/dns3l-certmgr-issuer/internal/clientutils"
 	dns3lapi "github.com/dns3l/dns3l-go/api"
 	dns3lclient "github.com/dns3l/dns3l-go/client"
 )
@@ -64,12 +64,10 @@ func (c *createCertMiddleware) createCert(next signer.Sign) signer.Sign {
 			return signer.PEMBundle{}, err
 		}
 
-		dns3lURL, err := url.Parse(dns3lIssuer.URL)
+		dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, c.client, issuerObject.GetNamespace())
 		if err != nil {
 			return signer.PEMBundle{}, err
 		}
-
-		dns3lClient := dns3lclient.NewUnauthenticated(dns3lURL, nil)
 
 		crDetails, err := cr.GetCertificateDetails()
 		if err != nil {
