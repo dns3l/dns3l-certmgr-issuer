@@ -36,7 +36,7 @@ import (
 	"github.com/cert-manager/issuer-lib/controllers/signer"
 
 	dns3lissuerapi "github.com/dns3l/dns3l-certmgr-issuer/api/v1alpha1"
-	dns3lclient "github.com/dns3l/dns3l-certmgr-issuer/internal/client"
+	"github.com/dns3l/dns3l-certmgr-issuer/internal/clientutils"
 )
 
 // Issuer reconciles a DNS3LIssuer object
@@ -83,7 +83,7 @@ func (i Issuer) Check(ctx context.Context, issuer issuerapi.Issuer) error {
 		return err
 	}
 
-	dns3lClient, err := dns3lclient.NewClient(dns3lIssuer.URL)
+	dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, i.Client, issuer.GetNamespace())
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (i Issuer) FetchCertificate(ctx context.Context, cr signer.CertificateReque
 		return signer.PEMBundle{}, err
 	}
 
-	dns3lClient, err := dns3lclient.NewClient(dns3lIssuer.URL)
+	dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, i.Client, issuer.GetNamespace())
 	if err != nil {
 		return signer.PEMBundle{}, err
 	}
@@ -123,12 +123,12 @@ func (i Issuer) FetchCertificate(ctx context.Context, cr signer.CertificateReque
 		"url", dns3lIssuer.URL,
 	)
 
-	chain, err := dns3lClient.GetCertificatePEMChain(ctx, dns3lIssuer.CAID, crtName)
+	chain, err := dns3lClient.GetResourceFullChain(ctx, dns3lIssuer.CAID, crtName)
 	if err != nil {
 		return signer.PEMBundle{}, err
 	}
 
-	bundle, err := pki.ParseSingleCertificateChainPEM([]byte(chain))
+	bundle, err := pki.ParseSingleCertificateChain(chain)
 	if err != nil {
 		return signer.PEMBundle{}, err
 	}
