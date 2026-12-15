@@ -37,8 +37,9 @@ import (
 	"github.com/cert-manager/issuer-lib/controllers/signer"
 
 	dns3lissuerapi "github.com/dns3l/dns3l-certmgr-issuer/api/v1alpha1"
-	dns3lclient "github.com/dns3l/dns3l-certmgr-issuer/internal/client"
-	dns3lapi "github.com/dns3l/dns3l-core/api/v1"
+	"github.com/dns3l/dns3l-certmgr-issuer/internal/clientutils"
+	dns3lapi "github.com/dns3l/dns3l-go/api"
+	dns3lclient "github.com/dns3l/dns3l-go/client"
 )
 
 const createCertEnabledEnv = "DNS3L_ISSUER_CREATE_CERT_ENABLED"
@@ -63,10 +64,11 @@ func (c *createCertMiddleware) createCert(next signer.Sign) signer.Sign {
 			return signer.PEMBundle{}, err
 		}
 
-		dns3lClient, err := dns3lclient.NewClient(dns3lIssuer.URL)
+		dns3lClient, err := clientutils.ClientFromIssuer(dns3lIssuer, c.client, issuerObject.GetNamespace())
 		if err != nil {
 			return signer.PEMBundle{}, err
 		}
+
 		crDetails, err := cr.GetCertificateDetails()
 		if err != nil {
 			return signer.PEMBundle{}, err
@@ -89,7 +91,7 @@ func (c *createCertMiddleware) createCert(next signer.Sign) signer.Sign {
 				return b, err
 			}
 
-			delErr := dns3lClient.DeleteCertificate(ctx, dns3lIssuer.CAID, crtName)
+			delErr := dns3lClient.DeleteCertByCA(ctx, dns3lIssuer.CAID, crtName)
 			if delErr != nil {
 				err = errors.Join(fmt.Errorf("failed to delete certificate after error: %w", delErr), err)
 			}
@@ -102,7 +104,7 @@ func (c *createCertMiddleware) createCert(next signer.Sign) signer.Sign {
 			return returnAfterClaim(bundle, err)
 		}
 
-		crtRes, err := dns3lClient.GetCertificatePEM(ctx, dns3lIssuer.CAID, crtName)
+		crtRes, err := dns3lClient.GetAllResources(ctx, dns3lIssuer.CAID, crtName)
 		if err != nil {
 			return returnAfterClaim(bundle, err)
 		}
@@ -133,7 +135,7 @@ func (c *createCertMiddleware) createCert(next signer.Sign) signer.Sign {
 }
 
 func (c *createCertMiddleware) claimIfNotExist(
-	ctx context.Context, dns3lClient *dns3lclient.Client, dns3lIssuer *dns3lissuerapi.IssuerSpec, cr signer.CertificateRequestObject,
+	ctx context.Context, dns3lClient dns3lclient.Client, dns3lIssuer *dns3lissuerapi.IssuerSpec, cr signer.CertificateRequestObject,
 ) (claimed bool, err error) {
 	crDetails, err := cr.GetCertificateDetails()
 	if err != nil {
@@ -147,9 +149,8 @@ func (c *createCertMiddleware) claimIfNotExist(
 
 	crtName := getDNS3LCrtName(csr.Subject.CommonName)
 
-	_, err = dns3lClient.GetCertificate(ctx, dns3lIssuer.CAID, crtName)
-	errMsg, ok := err.(dns3lclient.ErrorMessage)
-	if !ok || errMsg.Code != 404 {
+	_, err = dns3lClient.GetCert(ctx, dns3lIssuer.CAID, crtName)
+	if !errors.Is(err, dns3lclient.ErrNotFound) {
 		// If the error is not a 404, return the error
 		return false, err
 	}

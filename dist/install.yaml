@@ -69,6 +69,51 @@ spec:
           spec:
             description: spec defines the desired state of ClusterIssuer
             properties:
+              auth:
+                description: Authz defines the authorization configuration for the
+                  issuer.
+                properties:
+                  oauth2:
+                    properties:
+                      authStyle:
+                        description: AuthStyle defines the OAuth2 authentication style
+                          to be used.
+                        enum:
+                        - auto
+                        - in_params
+                        - in_header
+                        type: string
+                      grantType:
+                        description: GrantType defines the OAuth2 grant type to be
+                          used for authentication.
+                        enum:
+                        - client_credentials
+                        - password
+                        type: string
+                      scopes:
+                        description: Scopes is a list of OAuth2 scopes to be used.
+                        items:
+                          type: string
+                        type: array
+                      secret:
+                        description: Secret is a reference to a secret containing
+                          the OAuth2 client secret.
+                        type: string
+                      secretNamespace:
+                        description: |-
+                          SecretNamespace is the namespace of the secret containing the OAuth2 client secret.
+                          Only needed for [ClusterIssuer]
+                        type: string
+                      tokenURL:
+                        description: TokenURL is the URL of the OAuth2 token endpoint.
+                        format: uri
+                        type: string
+                    required:
+                    - grantType
+                    - secret
+                    - tokenURL
+                    type: object
+                type: object
               caid:
                 description: CAID is the CAID to be used by the issuer.
                 type: string
@@ -217,6 +262,51 @@ spec:
           spec:
             description: spec defines the desired state of DNS3LIssuer
             properties:
+              auth:
+                description: Authz defines the authorization configuration for the
+                  issuer.
+                properties:
+                  oauth2:
+                    properties:
+                      authStyle:
+                        description: AuthStyle defines the OAuth2 authentication style
+                          to be used.
+                        enum:
+                        - auto
+                        - in_params
+                        - in_header
+                        type: string
+                      grantType:
+                        description: GrantType defines the OAuth2 grant type to be
+                          used for authentication.
+                        enum:
+                        - client_credentials
+                        - password
+                        type: string
+                      scopes:
+                        description: Scopes is a list of OAuth2 scopes to be used.
+                        items:
+                          type: string
+                        type: array
+                      secret:
+                        description: Secret is a reference to a secret containing
+                          the OAuth2 client secret.
+                        type: string
+                      secretNamespace:
+                        description: |-
+                          SecretNamespace is the namespace of the secret containing the OAuth2 client secret.
+                          Only needed for [ClusterIssuer]
+                        type: string
+                      tokenURL:
+                        description: TokenURL is the URL of the OAuth2 token endpoint.
+                        format: uri
+                        type: string
+                    required:
+                    - grantType
+                    - secret
+                    - tokenURL
+                    type: object
+                type: object
               caid:
                 description: CAID is the CAID to be used by the issuer.
                 type: string

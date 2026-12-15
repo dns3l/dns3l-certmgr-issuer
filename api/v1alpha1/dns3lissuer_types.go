@@ -35,6 +35,66 @@ type IssuerSpec struct {
 	// +required
 	// +kubebuilder:validation:Required
 	CAID string `json:"caid,omitempty"`
+
+	// Authz defines the authorization configuration for the issuer.
+	// +optional
+	Auth *AuthConfig `json:"auth,omitempty"`
+}
+
+// AuthConfig defines the authorization configuration for the issuer.
+type AuthConfig struct {
+	OAuth2 *OAuth2Config `json:"oauth2,omitempty"`
+}
+
+// OAuth2GrantType is one of the OAuth2 grant types.
+type OAuth2GrantType string
+
+const (
+	OAuthGrantTypeClientCredentials OAuth2GrantType = "client_credentials"
+	OAuthGrantTypePassword          OAuth2GrantType = "password"
+)
+
+// OAuth2AuthStyle is one of the OAuth2 authentication styles. Corresponds
+// to the AuthStyle field of golang.org/x/oauth2.Config.
+type OAuth2AuthStyle string
+
+const (
+	OAuthAuthStyleAutoDetect OAuth2AuthStyle = "auto"
+	OAuthAuthStyleInParams   OAuth2AuthStyle = "in_params"
+	OAuthAuthStyleInHeader   OAuth2AuthStyle = "in_header"
+)
+
+type OAuth2Config struct {
+	// GrantType defines the OAuth2 grant type to be used for authentication.
+	// +required
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:Enum=client_credentials;password
+	GrantType OAuth2GrantType `json:"grantType,omitempty"`
+
+	// TokenURL is the URL of the OAuth2 token endpoint.
+	// +required
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:Format=uri
+	TokenURL string `json:"tokenURL,omitempty"`
+
+	// Secret is a reference to a secret containing the OAuth2 client secret.
+	// +required
+	// +kubebuilder:validation:Required
+	Secret string `json:"secret,omitempty"`
+
+	// SecretNamespace is the namespace of the secret containing the OAuth2 client secret.
+	// Only needed for [ClusterIssuer]
+	// +optional
+	SecretNamespace string `json:"secretNamespace,omitempty"`
+
+	// Scopes is a list of OAuth2 scopes to be used.
+	// +optional
+	Scopes []string `json:"scopes,omitempty"`
+
+	// AuthStyle defines the OAuth2 authentication style to be used.
+	// +optional
+	// +kubebuilder:validation:Enum=auto;in_params;in_header
+	AuthStyle OAuth2AuthStyle `json:"authStyle,omitempty"`
 }
 
 // +kubebuilder:printcolumn:name="Ready",type="string",JSONPath=".status.conditions[?(@.type==\"Ready\")].status"
