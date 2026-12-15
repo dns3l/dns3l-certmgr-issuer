@@ -90,3 +90,32 @@ stringData:
     password: my-password
 ```
 
+**Example for [dns3l/auth](github.com/dns3l/auth)**
+
+```yaml
+apiVersion: dns3l.github.io/v1alpha1
+kind: Issuer
+metadata:
+  name: dns3l-example
+spec:
+  caid: example-ca
+  url: https://dns3l.example.com/api/v1
+  auth:
+    oauth2:
+      grantType: password
+      tokenURL: https://auth.example.com/auth/token
+      secret: dns3l-example-oauth2
+      scopes: [openid, email, groups, profile, audience:server:client_id:dns3ld]
+```
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dns3l-example-oauth2
+type: Opaque
+stringData:
+    client_id: dns3l-api-pub 
+    username: my-username
+    password: my-password
+```
